@@ -67,3 +67,18 @@ def test_del_of_sine():
     y = A * np.sin(2 * np.pi * f * t)
     expected = 2 * A * (f * T / T) ** (1 / m)
     assert abs(damage_equivalent_load(y, m, T) - expected) / expected < 0.02
+
+
+def test_gp_surrogate_recovers_smooth_function():
+    """The GP surrogate reproduces a smooth positive function of the four inputs and its intervals cover it."""
+    import numpy as np
+    from dtwin.surrogate import GP
+    rng = np.random.default_rng(0)
+    X = np.column_stack([rng.uniform(4, 24, 60), rng.uniform(0.04, 0.2, 60), rng.uniform(0, 0.3, 60),
+                         rng.uniform(-20, 20, 60)])
+    f = lambda X: 2 + 0.1 * X[:, 0] ** 1.5 * (1 + 3 * X[:, 1])        # noqa: E731
+    gp = GP(restarts=1).fit(X, f(X))
+    Xt = X[:10] * 0.98 + 0.02 * X[10:20]
+    m, lo, hi = gp.interval(Xt)
+    assert np.max(np.abs(m / f(Xt) - 1)) < 0.03
+    assert np.mean((f(Xt) >= lo) & (f(Xt) <= hi)) >= 0.9

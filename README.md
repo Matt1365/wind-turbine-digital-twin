@@ -25,7 +25,7 @@ hub height 150 m) in six phases, starting from the aero-servo-elastic physics mo
 |---|---|---|
 | **D1** | Physics twin: OpenFAST + ROSCO, verified against the reference performance; wind steps; turbulence and loads | done |
 | **D2** | Simulation database over wind speed, turbulence, shear and yaw with several seeds; damage-equivalent loads | done |
-| D3 | Surrogate models of power and loads with uncertainty | planned |
+| **D3** | Surrogate models of power and loads with uncertainty | done |
 | D4 | Controller tuning by optimisation: power against loads and overspeed | planned |
 | D5 | State and wind estimation from turbine signals; pitch-fault detection | planned |
 | D6 | Real operating data (SCADA), comparison and synthesis | planned |
@@ -65,7 +65,7 @@ transition piece so the study concerns rotor, drivetrain, tower and controller. 
 | <img src="results/figures/d1_step_response.png" width="430"><br>**Wind steps:** torque control below rated, overspeed and pitch oscillation at the transition to pitch control | <img src="results/figures/d1_turbulent_timeseries.png" width="430"><br>**Turbulent wind at 8, 12 and 18 m/s:** power, rotor speed, pitch and loads |
 | <img src="results/figures/d1_load_spectra.png" width="430"><br>**Load spectra:** rotor harmonics 1P and 3P and the first tower mode | <img src="media/d1_operating_regions.gif" width="430"><br>**Operating regions:** the three wind speeds rendered side by side from the simulation |
 
-Full write-up: [report/D1_physics_twin.docx](report/D1_physics_twin.docx).
+Full write-up: [report/D1_physics_twin.pdf](report/D1_physics_twin.pdf).
 
 The animations are rendered from the OpenFAST output: azimuth, pitch and the tip deflection of each blade are taken
 from the simulation, the blades are coloured by their root flap moment; a CSV of the plotted signals is stored next
@@ -105,20 +105,59 @@ damage-equivalent loads (DEL) of blades (m = 10), tower, nacelle and shaft (m = 
 
 Data: [`results/data/d2_database.csv`](results/data/d2_database.csv) (one row per case: inputs, statistics, DELs),
 `results/data/d2_timeseries.npz` (10 Hz signals), `results/data/d2_yaw_sweep.csv`.
-Full write-up: [report/D2_simulation_database.docx](report/D2_simulation_database.docx).
+Full write-up: [report/D2_simulation_database.pdf](report/D2_simulation_database.pdf).
+
+## D3: Surrogate models
+
+Four surrogates trained on the 64 database cases of D2, Gaussian process (GP), neural-network ensemble, quadratic
+response surface and a wind-speed look-up table, validated by 8-fold cross-validation, on **16 new simulations**
+(Latin hypercube, new seeds) and against the **noise floor**: the seed-to-seed scatter of the simulations themselves.
+For mean power and thrust the models learn the ratio to the steady curves of D1 at an effective wind speed
+U cos^(p/3)γ (p = 2.87 from the D2 yaw sweep), capped at rated power.
+
+| Output | Noise floor | GP, cross-validation | GP, new test cases | Wind-speed table |
+|---|---|---|---|---|
+| Mean power | 5.5 % | 2.3 % | 2.5 % | 3.8 % |
+| Max rotor speed | 3.3 % | 2.4 % | 2.2 % | 4.1 % |
+| DEL blade flap | 8.8 % | 15.7 % | 9.0 % | 36.1 % |
+| DEL tower fore-aft | 5.3 % | 10.6 % | 11.5 % | 43.3 % |
+| DEL tower side-side | 17.5 % | 34.5 % | 28.1 % | 51.7 % |
+
+- The GP is the best model for 11 of 12 outputs; its DEL errors are 1–2 times the noise floor, and its 95 %
+  intervals contain 92 % of the new simulations.
+- **Physics first:** the steady-curve prior with the yaw law halves the error for power and thrust compared with a
+  GP learning from scratch (all variants in the report; the yaw term was added after a first test-set evaluation).
+- Hub-point turbulence of a 300 s record is a poor load descriptor: trained on it, the GP loses accuracy on all DELs.
+- One evaluation takes ~2 µs instead of 244 s. Example: a turbulent coastal site yields
+  19 % less energy than a North Sea site but has a 39 % higher lifetime blade-flap DEL and a 20 % higher tower DEL.
+- REQ-10 (every DEL below 15 % on the test set) fails on the tower side-side DEL, whose noise floor alone is 17.5 %.
+
+| | |
+|---|---|
+| <img src="results/figures/d3_accuracy.png" width="430"><br>**Accuracy:** four surrogates against the noise floor | <img src="results/figures/d3_parity.png" width="430"><br>**GP against OpenFAST** with 95 % intervals, incl. new test cases |
+| <img src="results/figures/d3_response.png" width="430"><br>**What the GP learned:** power and DELs over wind speed and turbulence | <img src="results/figures/d3_sites.png" width="430"><br>**Application:** lifetime DELs and energy at two sites |
+
+<p align="center">
+  <img src="media/d3_surrogate_surface.gif" width="700" alt="GP surface of the blade-root flap DEL over wind speed and turbulence while the shear changes, with 95 % bounds and simulation points">
+</p>
+
+Data: `results/data/d3_test_set.csv`, `results/data/d3_accuracy.csv`, `results/data/d3_summary.json`.
+Full write-up: [report/D3_surrogate_models.pdf](report/D3_surrogate_models.pdf).
 
 Requirements and their verification for all phases: [REQUIREMENTS.md](REQUIREMENTS.md) (written by the scripts).
 
 ## Repository
 
 ```
-dtwin/        case set-up and running (cases.py), loads and DELs (loads.py), reference data, rotor geometry and 3D rendering
+dtwin/        case set-up and running (cases.py), loads and DELs (loads.py), surrogate models (surrogate.py),
+              reference data, rotor geometry and 3D rendering
 scripts/      d1_physics_twin.py (all D1 simulations and figures), d1_diagnostic.py, make_media_d1.py
               d2_database.py, d2_timestep_check.py, d2_yaw_sweep.py, d2_analysis.py, make_media_d2.py
+              d3_test_set.py, d3_surrogates.py, make_media_d3.py
 model/        IEA-15-240-RWT OpenFAST files (Apache 2.0, see model/README.md)
 results/      figures and data (CSV, NPZ, JSON summary)
 media/        animations (GIF, MP4) with their data
-report/       reports D1, D2 and the scripts that build them
+report/       reports D1–D3 and the scripts that build them
 tests/        unit tests and a short simulation test
 ```
 
@@ -141,6 +180,9 @@ python scripts/d2_timestep_check.py
 python scripts/d2_yaw_sweep.py
 python scripts/d2_analysis.py
 python scripts/make_media_d2.py
+python scripts/d3_test_set.py --workers 2   # 16 new cases
+python scripts/d3_surrogates.py
+python scripts/make_media_d3.py
 pytest
 ```
 
