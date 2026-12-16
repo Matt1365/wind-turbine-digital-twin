@@ -1,0 +1,58 @@
+import os
+import shutil
+import sys
+import tempfile
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from dtwin import cases, reference               # noqa: E402
+from dtwin.geometry import Rotor, rotor_world, TIP_RAD, blade_table   # noqa: E402
+
+
+def test_reference_table_is_consistent():
+    r = reference.rotor_performance()
+    assert np.all(np.diff(r["U"]) > 0)
+    assert abs(r["power_MW"].max() - 15.0) < 0.01
+    i = np.argmin(abs(r["U"] - 8))
+    # P = 0.5 rho A U^3 Cp (electrical, with drivetrain efficiency)
+    p_aero = 0.5 * 1.225 * np.pi * TIP_RAD ** 2 * r["U"][i] ** 3 * r["cp_aero"][i] / 1e6
+    assert 0.9 < r["power_MW"][i] / p_aero < 1.0
+
+
+def test_set_and_get_param_roundtrip():
+    src = os.path.join(cases.MODEL, cases.TURBINE, f"{cases.TURBINE}_ElastoDyn.dat")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "ed.dat")
+        shutil.copy(src, p)
+        cases.set_param(p, "RotSpeed", 6.5)
+        cases.set_param(p, "PtfmSgDOF", "False")
+        assert float(cases.get_param(p, "RotSpeed")) == 6.5
+        assert cases.get_param(p, "PtfmSgDOF") == "False"
+        with pytest.raises(KeyError):
+            cases.set_param(p, "NoSuchKey", 1)
+
+
+def test_initial_state_interpolates_reference():
+    pitch, rpm = cases.initial_state(10.59)
+    assert pitch == pytest.approx(0.0) and rpm == pytest.approx(7.56)
+    pitch, rpm = cases.initial_state(25.0)
+    assert pitch > 20 and rpm == pytest.approx(7.56)
+
+
+def test_blade_geometry_matches_rotor_radius():
+    t = blade_table()
+    rot = Rotor(npts=20, every=5)
+    blades, apex = rotor_world(rot, 0.0, 0.0)
+    tip = blades[0][-1].mean(axis=0)
+    assert abs(t[-1, 0] + 3.97 - 117.0 - 3.97) < 0.1
+    # tip of blade 1 points up at azimuth 0, about one rotor radius above the apex
+    assert 110 < tip[2] - apex[2] < 122
+    assert abs(np.linalg.norm(blades[1][-1].mean(axis=0) - apex) - np.linalg.norm(tip - apex)) < 0.5
+
+
+@pytest.mark.skipif(not shutil.which(cases.OPENFAST), reason="OpenFAST not installed")
+def test_short_simulation_runs():
+    o = cases.run(cases.Case("pytest_U9", 9.0, tmax=10.0, extra={("AeroDyn15.dat", "BldNd_BladesOut"): 0}))
+    assert np.isfinite(o["GenPwr"]).all() and o["GenPwr"][-1] > 5000

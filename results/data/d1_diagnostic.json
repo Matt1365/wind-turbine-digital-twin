@@ -1,0 +1,26 @@
+{
+ "baseline": {
+  "power_MW": 6.514342705023486,
+  "power_diff_pct": 2.7633192675832197,
+  "thrust_MN": 1.4223683749786942,
+  "thrust_diff_pct": 1.8941894807381843
+ },
+ "no tower influence": {
+  "power_MW": 6.524271957896541,
+  "power_diff_pct": 2.9199525657201963,
+  "thrust_MN": 1.424086629914679,
+  "thrust_diff_pct": 2.0172800929194823
+ },
+ "no wind shear": {
+  "power_MW": 6.672845863444807,
+  "power_diff_pct": 5.263695961184256,
+  "thrust_MN": 1.4447311214775773,
+  "thrust_diff_pct": 3.4961893347500217
+ },
+ "no tower, no shear": {
+  "power_MW": 6.68731799951707,
+  "power_diff_pct": 5.491992937106471,
+  "thrust_MN": 1.4470570482258849,
+  "thrust_diff_pct": 3.66281172665599
+ }
+}
