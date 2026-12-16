@@ -1,0 +1,179 @@
+{
+ "n_trials": 36,
+ "n_feasible": 23,
+ "n_failed": 0,
+ "selected": {
+  "trial": 27,
+  "params": {
+   "kp": 0.891021,
+   "ki": 0.669765,
+   "lpf": 1.784057,
+   "const_power": 0
+  },
+  "rule": "among feasible trials on the Pareto front, the lowest overspeed with a tower fore-aft DEL not\nabove the baseline (relative value <= 1.0).",
+  "tuning_metrics": {
+   "obj_overspeed_pct": 17.018624,
+   "obj_DEL_twr_fa_rel": 0.907854,
+   "n_DEL_flap": 0.972947,
+   "n_pitch_travel": 0.809604,
+   "n_power": 1.001296
+  }
+ },
+ "baseline_tuning_set": {
+  "rpm_max": 9.042598970572788,
+  "overspeed_pct": 19.61109749434906,
+  "T13_power": 15.081265882484264,
+  "T13_DEL_twr_fa": 62.886570817060225,
+  "T13_DEL_flap": 28.155818370024736,
+  "T13_pitch_travel": 0.19178178556844627,
+  "T13_rpm_max": 8.164187049284923,
+  "T13_power_std": 0.5058146453348916,
+  "T19_power": 14.869699728475732,
+  "T19_DEL_twr_fa": 68.22858697982261,
+  "T19_DEL_flap": 32.97783713527155,
+  "T19_pitch_travel": 0.13153787040712062,
+  "T19_rpm_max": 8.50411778221627,
+  "T19_power_std": 1.0193582492979953,
+  "STEP_rpm_max": 9.042598970572788,
+  "STEP_power_max": 17.941694747284348,
+  "STEP_rpm_settle_std": 0.04799840710480786
+ },
+ "pareto": [
+  {
+   "trial": 27.0,
+   "kp": 0.891021,
+   "ki": 0.669765,
+   "lpf": 1.784057,
+   "const_power": 0.0,
+   "obj_overspeed_pct": 17.018624,
+   "obj_DEL_twr_fa_rel": 0.907854
+  }
+ ],
+ "importance": {
+  "overspeed": {
+   "lpf": 0.5492732202768013,
+   "kp": 0.24524978090082383,
+   "ki": 0.19780227786733998,
+   "const_power": 0.007674720955034885
+  },
+  "tower_DEL": {
+   "kp": 0.739169880079296,
+   "lpf": 0.1386296899773066,
+   "ki": 0.11802003964251144,
+   "const_power": 0.004180390300886073
+  }
+ },
+ "lifetime": {
+  "baseline": {
+   "energy_GWh_8_22": 75.29206937151434,
+   "DEL_twr_fa": 69.25532328525844,
+   "DEL_flap": 26.605063436606823,
+   "DEL_shaft_tq": 1557.2377371145958,
+   "pitch_travel": 0.10000782620135201
+  },
+  "tuned": {
+   "energy_GWh_8_22": 75.26633068573109,
+   "DEL_twr_fa": 67.47895349304606,
+   "DEL_flap": 26.12803578229338,
+   "DEL_shaft_tq": 1534.982234294501,
+   "pitch_travel": 0.0803689150040763
+  }
+ },
+ "lifetime_rel": {
+  "energy_GWh_8_22": 0.9996581487798369,
+  "DEL_twr_fa": 0.9743504223509921,
+  "DEL_flap": 0.9820700425898221,
+  "DEL_shaft_tq": 0.9857083460735212,
+  "pitch_travel": 0.8036262566318013
+ },
+ "eog_rpm_max": {
+  "baseline": {
+   "12": 8.31120491027832,
+   "16": 8.491761207580566,
+   "20": 8.663142204284668
+  },
+  "tuned": {
+   "12": 8.321432113647461,
+   "16": 8.473151206970215,
+   "20": 8.669731140136719
+  }
+ },
+ "rpm_max_by_speed": {
+  "U": [
+   8.0,
+   10.0,
+   12.0,
+   14.0,
+   16.0,
+   18.0,
+   20.0,
+   22.0
+  ],
+  "baseline": [
+   7.126006841659546,
+   7.984492063522339,
+   8.110072374343872,
+   8.182486534118652,
+   8.344669818878174,
+   8.540113925933838,
+   8.757966995239258,
+   8.955122470855713
+  ],
+  "tuned": [
+   7.117639064788818,
+   7.997610330581665,
+   8.09132194519043,
+   8.189514636993408,
+   8.342638969421387,
+   8.522810459136963,
+   8.694929599761963,
+   8.876277923583984
+  ]
+ },
+ "rpm_max_turb": {
+  "baseline": 9.176755905151367,
+  "tuned": 9.10136604309082
+ },
+ "step": {
+  "baseline": {
+   "rpm_max": 9.038732528686523,
+   "power_max": 17.93402099609375,
+   "twr_max": 387.2098083496094,
+   "flap_max": 84.28237915039062,
+   "pitch_rate_max": 1.9999122619628906
+  },
+  "tuned": {
+   "rpm_max": 8.845332145690918,
+   "power_max": 17.55029296875,
+   "twr_max": 367.3985900878906,
+   "flap_max": 81.83758544921875,
+   "pitch_rate_max": 2.311879873275757
+  }
+ },
+ "requirements": [
+  {
+   "id": "REQ-13",
+   "requirement": "Rotor speed stays below 110 % of rated (8.32 rpm) in turbulent wind (verification, 8-22 m/s)",
+   "ok": false,
+   "result": "tuned max 9.10 rpm (baseline 9.18 rpm)"
+  },
+  {
+   "id": "REQ-14",
+   "requirement": "Lifetime tower fore-aft and blade flap DELs at the North Sea site not more than 2 % above the baseline",
+   "ok": true,
+   "result": "tower -2.6 %, flap -1.8 %"
+  },
+  {
+   "id": "REQ-15",
+   "requirement": "Energy between 8 and 22 m/s within 0.5 % of the baseline",
+   "ok": true,
+   "result": "-0.03 %"
+  },
+  {
+   "id": "REQ-16",
+   "requirement": "Pitch travel at most 1.5 times the baseline (actuator duty)",
+   "ok": true,
+   "result": "0.80 x baseline"
+  }
+ ]
+}

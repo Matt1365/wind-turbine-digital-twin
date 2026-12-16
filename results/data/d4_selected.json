@@ -1,0 +1,17 @@
+{
+ "trial": 27,
+ "params": {
+  "kp": 0.891021,
+  "ki": 0.669765,
+  "lpf": 1.784057,
+  "const_power": 0
+ },
+ "rule": "among feasible trials on the Pareto front, the lowest overspeed with a tower fore-aft DEL not\nabove the baseline (relative value <= 1.0).",
+ "tuning_metrics": {
+  "obj_overspeed_pct": 17.018624,
+  "obj_DEL_twr_fa_rel": 0.907854,
+  "n_DEL_flap": 0.972947,
+  "n_pitch_travel": 0.809604,
+  "n_power": 1.001296
+ }
+}

@@ -26,7 +26,7 @@ hub height 150 m) in six phases, starting from the aero-servo-elastic physics mo
 | **D1** | Physics twin: OpenFAST + ROSCO, verified against the reference performance; wind steps; turbulence and loads | done |
 | **D2** | Simulation database over wind speed, turbulence, shear and yaw with several seeds; damage-equivalent loads | done |
 | **D3** | Surrogate models of power and loads with uncertainty | done |
-| D4 | Controller tuning by optimisation: power against loads and overspeed | planned |
+| **D4** | Controller tuning by optimisation: power against loads and overspeed | done |
 | D5 | State and wind estimation from turbine signals; pitch-fault detection | planned |
 | D6 | Real operating data (SCADA), comparison and synthesis | planned |
 
@@ -144,20 +144,63 @@ U cos^(p/3)γ (p = 2.87 from the D2 yaw sweep), capped at rated power.
 Data: `results/data/d3_test_set.csv`, `results/data/d3_accuracy.csv`, `results/data/d3_summary.json`.
 Full write-up: [report/D3_surrogate_models.pdf](report/D3_surrogate_models.pdf).
 
+## D4: Controller tuning
+
+Multi-objective tuning of the ROSCO controller with **Optuna** (36 trials × 3 OpenFAST runs with identical wind):
+factors on the pitch PI gains, the corner frequency of the generator-speed filter and the torque mode above rated.
+Objectives: rotor overspeed and tower-base fore-aft DEL; constraints on power, pitch travel and blade flap DEL.
+The selected controller (kp × 0.89, ki × 0.67, speed filter × 1.78) was then
+**verified on conditions the optimiser never saw**: 8 wind speeds × 2 new turbulence seeds, the IEC extreme operating
+gust at 12/16/20 m/s and the wind steps of D1.
+
+| | Tuning cases | Verification (new seeds, North Sea weighting) |
+|---|---|---|
+| Max rotor speed | 19.6 % to 17.0 % above rated | 9.18 to 9.10 rpm |
+| Tower fore-aft DEL | −9 % | -2.6 % (≈ −10 % fatigue damage) |
+| Blade flap DEL | −3 % | -1.8 % |
+| Pitch travel (actuator duty) | −19 % | -20 % |
+| Energy | unchanged | -0.03 % |
+| Wind steps of D1, peak rotor speed | | 9.04 to 8.85 rpm |
+| Extreme operating gust, peak rotor speed | | unchanged (8.49 vs 8.47 rpm at 16 m/s), faster recovery |
+
+- **Less lag beats more gain:** the speed-filter frequency explains 55 % of the overspeed variation (fANOVA), the
+  proportional gain 74 % of the tower-load variation; larger gains and constant-power control made things worse.
+  ROSCO's tower damper was tested and dropped (raised the tower DEL or became unstable).
+- **Over-fitting is real:** on new seeds the improvement is about a third of that on the two tuning wind fields.
+- **Feedback has a limit:** in the extreme gust the pitch moves only 1–4°; the gust is faster than a loop that must
+  first see the rotor speed rise. REQ-13 (rotor speed < 110 % of rated in turbulence) fails for both controllers , 
+  feed-forward from a rotor-effective wind-speed estimate (D5) is the next step.
+
+| | |
+|---|---|
+| <img src="results/figures/d4_pareto.png" width="430"><br>**Optimisation:** objectives of all trials, Pareto front, baseline and selection | <img src="results/figures/d4_verification.png" width="430"><br>**Verification** on new turbulence seeds, 8–22 m/s |
+
+<p align="center">
+  <img src="results/figures/d4_gust.png" width="760" alt="Extreme operating gust: wind, rotor speed and pitch of baseline and tuned controller">
+</p>
+<p align="center">
+  <img src="media/d4_gust_comparison.gif" width="760" alt="Baseline and tuned controller side by side in the extreme operating gust at 16 m/s">
+</p>
+
+Data: `results/data/d4_trials.csv` (all trials), `d4_selected.json`, `d4_verification.json`, `d4_summary.json`.
+Full write-up: [report/D4_controller_tuning.pdf](report/D4_controller_tuning.pdf).
+
 Requirements and their verification for all phases: [REQUIREMENTS.md](REQUIREMENTS.md) (written by the scripts).
 
 ## Repository
 
 ```
 dtwin/        case set-up and running (cases.py), loads and DELs (loads.py), surrogate models (surrogate.py),
+              controller variants (controller.py),
               reference data, rotor geometry and 3D rendering
 scripts/      d1_physics_twin.py (all D1 simulations and figures), d1_diagnostic.py, make_media_d1.py
               d2_database.py, d2_timestep_check.py, d2_yaw_sweep.py, d2_analysis.py, make_media_d2.py
               d3_test_set.py, d3_surrogates.py, make_media_d3.py
+              d4_controller_tuning.py, d4_analysis.py, d4_verify.py, make_media_d4.py
 model/        IEA-15-240-RWT OpenFAST files (Apache 2.0, see model/README.md)
 results/      figures and data (CSV, NPZ, JSON summary)
 media/        animations (GIF, MP4) with their data
-report/       reports D1–D3 and the scripts that build them
+report/       reports D1–D4 and the scripts that build them
 tests/        unit tests and a short simulation test
 ```
 
@@ -183,6 +226,11 @@ python scripts/make_media_d2.py
 python scripts/d3_test_set.py --workers 2   # 16 new cases
 python scripts/d3_surrogates.py
 python scripts/make_media_d3.py
+python scripts/d4_controller_tuning.py --trials 36 --jobs 2   # about 2 h
+python scripts/d4_analysis.py --select
+python scripts/d4_verify.py                                  # about 1 h
+python scripts/d4_analysis.py
+python scripts/make_media_d4.py
 pytest
 ```
 

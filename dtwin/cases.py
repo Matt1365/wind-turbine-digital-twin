@@ -86,6 +86,8 @@ class Case:
     dt_out: float = 0.05
     dt: float = 0.0                # solver time step [s]; 0 = value of the model (0.005 s)
     node_outputs: bool = True      # blade-node output channels (not needed for the database)
+    wind_file: str = ""            # existing wind file to reuse: .bts (TurbSim) or .wnd (uniform wind)
+    discon: dict = None            # controller variant, keyword arguments of dtwin.controller.apply
     extra: dict = field(default_factory=dict)   # {(file suffix, key): value}
 
     @property
@@ -210,7 +212,19 @@ def prepare(case: Case):
     set_param(sd, "DLL_FileName", f'"{discon_library()}"')
     # wind
     set_param(ifw, "PropagationDir", f"{-case.yaw:.3f}")
-    if case.turbulent:
+    if case.wind_file.endswith(".bts"):
+        try:                                    # hard link: no copy of the large file
+            os.link(case.wind_file, os.path.join(run, "wind.bts"))
+        except OSError:
+            shutil.copy(case.wind_file, os.path.join(run, "wind.bts"))
+        set_param(ifw, "WindType", 3)
+        set_param(ifw, "FileName_BTS", '"../wind.bts"')
+    elif case.wind_file.endswith(".wnd"):
+        shutil.copy(case.wind_file, os.path.join(tdir, "wind.wnd"))
+        set_param(ifw, "WindType", 2)
+        set_param(ifw, "Filename_Uni", '"wind.wnd"')
+        set_param(ifw, "RefHt_Uni", 150.0)
+    elif case.turbulent:
         inp = os.path.join(run, "wind.inp")
         _turbsim_input(case, inp)
         r = subprocess.run([TURBSIM, inp], cwd=run, capture_output=True, text=True)
@@ -222,6 +236,9 @@ def prepare(case: Case):
         set_param(ifw, "WindType", 1)
         set_param(ifw, "HWindSpeed", case.U)
         set_param(ifw, "PLexp", case.shear)
+    if case.discon is not None:
+        from dtwin.controller import apply
+        apply(os.path.join(tdir, f"{TURBINE}_DISCON.IN"), **case.discon)
     for (suffix, key), val in case.extra.items():
         set_param(os.path.join(tdir, f"{TURBINE}_{suffix}"), key, val)
     return fst
@@ -240,7 +257,7 @@ def run(case: Case, keep_files=False):
             if f.endswith((".outb",)):
                 continue
         bts = os.path.join(os.path.dirname(os.path.dirname(fst)), "wind.bts")
-        if os.path.isfile(bts):
+        if os.path.isfile(bts) or os.path.islink(bts):
             os.remove(bts)
     return out
 

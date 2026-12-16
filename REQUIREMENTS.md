@@ -28,3 +28,12 @@ Written by the scripts from `results/data/`. All results are OpenFAST simulation
 | REQ-10 | GP predicts every DEL on the independent test set with a normalised RMSE below 15 % | max 28.1 % (DEL_twr_ss) | fail |
 | REQ-11 | 95 % prediction intervals of the GP contain 85-100 % of the simulated values, averaged over all outputs (cross-validation and test set) | CV 89 %, test 92 % | pass |
 | REQ-12 | One surrogate evaluation is at least 10,000 times faster than one simulation | 2 µs vs 244 s: 1.5e+08 times | pass |
+
+## D4 - controller tuning
+
+| ID | Requirement | Result | Status |
+|---|---|---|---|
+| REQ-13 | Rotor speed stays below 110 % of rated (8.32 rpm) in turbulent wind (verification, 8-22 m/s) | tuned max 9.10 rpm (baseline 9.18 rpm) | fail |
+| REQ-14 | Lifetime tower fore-aft and blade flap DELs at the North Sea site not more than 2 % above the baseline | tower -2.6 %, flap -1.8 % | pass |
+| REQ-15 | Energy between 8 and 22 m/s within 0.5 % of the baseline | -0.03 % | pass |
+| REQ-16 | Pitch travel at most 1.5 times the baseline (actuator duty) | 0.80 x baseline | pass |

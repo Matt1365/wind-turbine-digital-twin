@@ -82,3 +82,16 @@ def test_gp_surrogate_recovers_smooth_function():
     m, lo, hi = gp.interval(Xt)
     assert np.max(np.abs(m / f(Xt) - 1)) < 0.03
     assert np.mean((f(Xt) >= lo) & (f(Xt) <= hi)) >= 0.9
+
+
+def test_controller_variant_written_to_discon(tmp_path):
+    """A controller variant scales the pitch gains and sets the flags in a copy of DISCON.IN."""
+    import shutil
+    from dtwin import controller as K
+    p = tmp_path / "DISCON.IN"
+    shutil.copy(K.DISCON, p)
+    K.apply(str(p), kp=2.0, ki=0.5, lpf=1.5, const_power=1)
+    assert (abs(K.read_array("PC_GS_KP", str(p)) - 2.0 * K.read_array("PC_GS_KP")) < 1e-9).all()
+    assert (abs(K.read_array("PC_GS_KI", str(p)) - 0.5 * K.read_array("PC_GS_KI")) < 1e-9).all()
+    assert K.read_array("VS_ConstPower", str(p))[0] == 1
+    assert abs(K.read_array("F_LPFCornerFreq", str(p))[0] - 1.5 * K.read_array("F_LPFCornerFreq")[0]) < 1e-6
