@@ -10,3 +10,12 @@ Written by the scripts from `results/data/`. All results are OpenFAST simulation
 | REQ-02 | Region 3 (12-25 m/s): steady power held at 15 MW within 1 % | 15.00 - 15.00 MW | pass |
 | REQ-03 | Rotor speed in turbulence below 110 % of rated (8.3 rpm) | max 8.62 rpm | fail |
 | REQ-04 | Steady aerodynamic thrust within 3 % of the reference table from 5 to 25 m/s | max deviation 3.97 %; peak 2.44 MN (reference 2.46 MN) | fail |
+
+## D2 - simulation database
+
+| ID | Requirement | Result | Status |
+|---|---|---|---|
+| REQ-05 | All simulations of the database complete without numerical failure | 79 of 79 completed | pass |
+| REQ-06 | Solver step 0.01 s instead of 0.005 s changes mean power by < 0.5 % and load standard deviations by < 1 % | power 0.011 %, load std max 0.78 % (pitch std 1.11 %) | pass |
+| REQ-07 | Hub-height turbulence intensity over 300 s within ± 20 % of the target on average | mean ratio 0.86 (range 0.49-1.21) | pass |
+| REQ-08 | Seed-to-seed coefficient of variation of every DEL below 10 % at 8, 12 and 18 m/s | max 23.3 % (DEL_twr_ss) | fail |

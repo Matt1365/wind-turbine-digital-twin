@@ -17,6 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 from dtwin.cases import Case, run, RUNS, read_output   # noqa: E402
 from dtwin import reference                      # noqa: E402
+from dtwin.requirements import write_section     # noqa: E402
 import matplotlib                                # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                  # noqa: E402
@@ -267,13 +268,7 @@ def main(quick=False):
          f"(reference {pcS['thrust_peak_ref_MN']:.2f} MN)"),
     ]
     S["requirements"] = [{"id": a, "requirement": b, "ok": bool(c), "result": d} for a, b, c, d in reqs]
-    lines = ["# Requirements and verification", "",
-             "Written by the scripts from `results/data/`. All results are OpenFAST simulations of the IEA 15 MW "
-             "reference turbine with the ROSCO controller.", "", "## D1 - physics twin", "",
-             "| ID | Requirement | Result | Status |", "|---|---|---|---|"]
-    for a, b, c, d in reqs:
-        lines.append(f"| {a} | {b} | {d} | {'pass' if c else 'fail'} |")
-    open(os.path.join(ROOT, "REQUIREMENTS.md"), "w").write("\n".join(lines) + "\n")
+    write_section("D1", "physics twin", reqs)
     S["run_time_s"] = time.time() - t0
     json.dump(S, open(os.path.join(DATA, "d1_summary.json"), "w"), indent=1)
     print(json.dumps(S["power_curve"], indent=1))

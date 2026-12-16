@@ -23,8 +23,8 @@ hub height 150 m) in six phases, starting from the aero-servo-elastic physics mo
 
 | Phase | Content | Status |
 |---|---|---|
-| **D1** | Physics twin: OpenFAST + ROSCO, verified against the reference performance; wind steps; turbulence and loads | pass this commit |
-| D2 | Simulation database over wind speed, turbulence, shear and yaw with several seeds; damage-equivalent loads | planned |
+| **D1** | Physics twin: OpenFAST + ROSCO, verified against the reference performance; wind steps; turbulence and loads | done |
+| **D2** | Simulation database over wind speed, turbulence, shear and yaw with several seeds; damage-equivalent loads | done |
 | D3 | Surrogate models of power and loads with uncertainty | planned |
 | D4 | Controller tuning by optimisation: power against loads and overspeed | planned |
 | D5 | State and wind estimation from turbine signals; pitch-fault detection | planned |
@@ -65,22 +65,60 @@ transition piece so the study concerns rotor, drivetrain, tower and controller. 
 | <img src="results/figures/d1_step_response.png" width="430"><br>**Wind steps:** torque control below rated, overspeed and pitch oscillation at the transition to pitch control | <img src="results/figures/d1_turbulent_timeseries.png" width="430"><br>**Turbulent wind at 8, 12 and 18 m/s:** power, rotor speed, pitch and loads |
 | <img src="results/figures/d1_load_spectra.png" width="430"><br>**Load spectra:** rotor harmonics 1P and 3P and the first tower mode | <img src="media/d1_operating_regions.gif" width="430"><br>**Operating regions:** the three wind speeds rendered side by side from the simulation |
 
-Requirements and their verification: [REQUIREMENTS.md](REQUIREMENTS.md) (written by the scripts).
 Full write-up: [report/D1_physics_twin.docx](report/D1_physics_twin.docx).
 
 The animations are rendered from the OpenFAST output: azimuth, pitch and the tip deflection of each blade are taken
 from the simulation, the blades are coloured by their root flap moment; a CSV of the plotted signals is stored next
 to each animation in `media/`.
 
+## D2: Simulation database
+
+79 turbulent simulations of the twin: 64 cases on a scrambled Sobol design over wind speed (4–24 m/s), turbulence
+intensity (4 % to IEC class A), shear exponent (0–0.30) and yaw misalignment (±20°), plus five turbulence seeds at
+8, 12 and 18 m/s, and a steady yaw sweep. Each case: 360 s with ROSCO, statistics over the last 300 s, rainflow
+damage-equivalent loads (DEL) of blades (m = 10), tower, nacelle and shaft (m = 4), and a 10 Hz time series.
+
+| | Result |
+|---|---|
+| Simulations completed | 79 / 79 |
+| Solver step 0.01 s vs 0.005 s | mean power 0.01 %, load std ≤ 0.8 %, run time halved |
+| Cases with rotor speed above 110 % of rated | 20 % (max 9.38 rpm) |
+| Main driver of fatigue loads above rated | turbulence intensity (rank correlation up to +0.87); blades also shear |
+| Power of the misaligned rotor (8 m/s) | cos^2.87 γ: −24 % at 25° (FLORIS default cos^1.88: −17 %) |
+| Cyclic flap load at +25° / −25° yaw | ×2.3 / ×1.2 of the aligned value |
+| Seed-to-seed scatter of DELs (300 s) | 1–23 %, the noise floor for the surrogates of D3 |
+
+- Mean power and thrust stay on the steady curves of D1; extremes and DELs scatter by a factor of 2–4 at the same
+  wind speed, driven mainly by turbulence.
+- The twin predicts a larger power loss in yaw than the engineering wake model and the CFD of
+  [wake-steering-cfd](https://github.com/Matt1365/wake-steering-cfd) assume, close to the cos³ of momentum theory.
+- REQ-08 (DEL scatter below 10 %) is not met with 300 s records; the scatter is measured and carried into D3 as noise.
+
+| | |
+|---|---|
+| <img src="results/figures/d2_vs_wind_speed.png" width="430"><br>**Database against wind speed:** power, rotor speed, thrust and DELs; colour turbulence, size yaw | <img src="results/figures/d2_sensitivity.png" width="430"><br>**Which input drives which output:** rank correlations below and above rated |
+| <img src="results/figures/d2_yaw.png" width="430"><br>**Yaw misalignment:** power loss and the asymmetric cyclic blade load | <img src="results/figures/d2_seed_variability.png" width="430"><br>**Seed study:** statistical uncertainty of single 300 s simulations |
+
+<p align="center">
+  <img src="media/d2_database_cases.gif" width="860" alt="Four contrasting database cases rendered from the simulation: yaw misalignment, high turbulence, strong shear, highest rotor speed">
+</p>
+
+Data: [`results/data/d2_database.csv`](results/data/d2_database.csv) (one row per case: inputs, statistics, DELs),
+`results/data/d2_timeseries.npz` (10 Hz signals), `results/data/d2_yaw_sweep.csv`.
+Full write-up: [report/D2_simulation_database.docx](report/D2_simulation_database.docx).
+
+Requirements and their verification for all phases: [REQUIREMENTS.md](REQUIREMENTS.md) (written by the scripts).
+
 ## Repository
 
 ```
-dtwin/        case set-up and running (cases.py), reference data, rotor geometry and 3D rendering
+dtwin/        case set-up and running (cases.py), loads and DELs (loads.py), reference data, rotor geometry and 3D rendering
 scripts/      d1_physics_twin.py (all D1 simulations and figures), d1_diagnostic.py, make_media_d1.py
+              d2_database.py, d2_timestep_check.py, d2_yaw_sweep.py, d2_analysis.py, make_media_d2.py
 model/        IEA-15-240-RWT OpenFAST files (Apache 2.0, see model/README.md)
 results/      figures and data (CSV, NPZ, JSON summary)
 media/        animations (GIF, MP4) with their data
-report/       report D1 and the script that builds it
+report/       reports D1, D2 and the scripts that build them
 tests/        unit tests and a short simulation test
 ```
 
@@ -98,6 +136,11 @@ export TURBSIM=$PWD/openfast/build/modules/turbsim/turbsim
 python scripts/d1_physics_twin.py      # OpenFAST runs are cached in runs/
 python scripts/d1_diagnostic.py
 python scripts/make_media_d1.py
+python scripts/d2_database.py --workers 2   # 79 cases, about 2.7 h on 2 cores
+python scripts/d2_timestep_check.py
+python scripts/d2_yaw_sweep.py
+python scripts/d2_analysis.py
+python scripts/make_media_d2.py
 pytest
 ```
 

@@ -48,9 +48,10 @@ class TurbineRenderer:
         sp = pv.Sphere(radius=4.2, center=apex)
         pl.add_mesh(sp, color="#ecf0f1", smooth_shading=True)
 
-    def frame(self, azimuth, pitch, oop, ip, top, flap, wind=None, label=None):
+    def frame(self, azimuth, pitch, oop, ip, top, flap, wind=None, label=None, wind_dir=0.0):
         """azimuth [deg]; pitch, oop, ip, flap: per blade (deg, m, m, MN m); top: tower-top (x, y) [m];
-        wind: hub-height wind speed [m/s] for the inflow arrows."""
+        wind: hub-height wind speed [m/s] for the inflow arrows; wind_dir: direction of the inflow relative to the
+        rotor axis [deg] (yaw misalignment)."""
         pv = self.pv
         pl = pv.Plotter(off_screen=True, window_size=self.size)
         pl.set_background("#eef2f7", top="#c3d3e6")
@@ -68,7 +69,10 @@ class TurbineRenderer:
         if self.wind_arrows and wind is not None:
             for y in (-100, 0, 100):
                 for z in (70, 150, 230):
-                    pl.add_mesh(pv.Arrow(start=(-190, y, z), direction=(1, 0, 0), scale=3.0 * wind,
+                    d = np.radians(wind_dir)
+                    L = 3.0 * wind
+                    start = (-190 - 0.5 * L * (np.cos(d) - 1), y - 0.5 * L * np.sin(d), z)
+                    pl.add_mesh(pv.Arrow(start=start, direction=(np.cos(d), np.sin(d), 0), scale=L,
                                          tip_radius=0.08, shaft_radius=0.025), color="#2f7fd4", opacity=0.55)
         if label:
             pl.add_text(label, position="upper_left", font_size=11, color="#1b2a41")

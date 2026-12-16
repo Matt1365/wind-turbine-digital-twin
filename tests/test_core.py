@@ -56,3 +56,14 @@ def test_blade_geometry_matches_rotor_radius():
 def test_short_simulation_runs():
     o = cases.run(cases.Case("pytest_U9", 9.0, tmax=10.0, extra={("AeroDyn15.dat", "BldNd_BladesOut"): 0}))
     assert np.isfinite(o["GenPwr"]).all() and o["GenPwr"][-1] > 5000
+
+
+def test_del_of_sine():
+    """A sine of amplitude A at f Hz over T s has f*T cycles of range 2A, so DEL = 2A (f T / T)^(1/m)."""
+    import numpy as np
+    from dtwin.loads import damage_equivalent_load
+    T, f, A, m = 100.0, 0.5, 3.0, 4.0
+    t = np.arange(0, T, 0.01)
+    y = A * np.sin(2 * np.pi * f * t)
+    expected = 2 * A * (f * T / T) ** (1 / m)
+    assert abs(damage_equivalent_load(y, m, T) - expected) / expected < 0.02

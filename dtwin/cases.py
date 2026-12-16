@@ -84,6 +84,8 @@ class Case:
     seed: int = 1
     tmax: float = 120.0
     dt_out: float = 0.05
+    dt: float = 0.0                # solver time step [s]; 0 = value of the model (0.005 s)
+    node_outputs: bool = True      # blade-node output channels (not needed for the database)
     extra: dict = field(default_factory=dict)   # {(file suffix, key): value}
 
     @property
@@ -190,6 +192,8 @@ def prepare(case: Case):
     set_param(fst, "InflowFile", '"InflowWind.dat"')
     set_param(fst, "DT_Out", case.dt_out)
     set_param(fst, "OutFileFmt", 2)
+    if case.dt:
+        set_param(fst, "DT", case.dt)
     # structure: foundation fixed, start near the operating point
     for k in ("PtfmSgDOF", "PtfmSwDOF", "PtfmHvDOF", "PtfmRDOF", "PtfmPDOF", "PtfmYDOF"):
         set_param(ed, k, "False")
@@ -199,6 +203,9 @@ def prepare(case: Case):
     set_param(ed, "RotSpeed", f"{rpm:.3f}")
     set_param(ed, "NacYaw", 0.0)
     add_outputs(ed, EXTRA_ED_OUTPUTS)
+    if not case.node_outputs:
+        set_param(ed, "BldNd_BladesOut", 0)
+        set_param(os.path.join(tdir, f"{TURBINE}_AeroDyn15.dat"), "BldNd_BladesOut", 0)
     # controller
     set_param(sd, "DLL_FileName", f'"{discon_library()}"')
     # wind
